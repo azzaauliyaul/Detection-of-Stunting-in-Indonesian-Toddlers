@@ -424,33 +424,57 @@ F1 per kelas: normal 0,9926 | severely stunted 0,9846 | stunted 0,9600 | tinggi 
 
 #### 6.2.1 Deskripsi Model  **[M]**
 
-**Nama Model:** XGBoost (*Extreme Gradient Boosting*) Classifier  
-**Teori Singkat:**  
-XGBoost merupakan algoritma *ensemble learning* berbasis *Gradient Boosted Decision Trees* (GBDT) yang membangun sekumpulan pohon keputusan secara sekuensial (*boosting*). Berbeda dengan *bagging* yang melatih pohon secara independen, setiap pohon baru pada XGBoost dilatih untuk memprediksi dan mengoreksi kesalahan (*residual/gradient*) dari gabungan pohon-pohon sebelumnya. Algoritma ini meminimalkan fungsi objektif yang terdiri atas *training loss* (pada kasus multikelas ini menggunakan *multi-class log loss*) dan suku regularisasi ( *L_1* dan *L_2*) menggunakan pendekatan ekspansi Taylor orde kedua untuk menentukan struktur pemisahan (*split*) pohon secara optimal.
+**1. Random Forest Classifier**
+- **Teori Singkat:**  
+  Random Forest merupakan algoritma *ensemble learning* berbasis *bagging* (*Bootstrap Aggregating*) yang membangun sekumpulan pohon keputusan (*Decision Trees*) secara paralel dan independen. Setiap pohon dilatih menggunakan sampel acak dengan pengembalian (*bootstrap sample*) dari data latih serta memilih subset fitur secara acak pada setiap titik pemisahan (*node split*). Prediksi akhir ditentukan melalui pemungutan suara mayoritas (*majority voting*), yang secara efektif menurunkan varians dibandingkan pohon keputusan tunggal.
+- **Alasan Pemilihan:**  
+  Sangat andal dalam memetakan batas ambang (*threshold*) non-linear standar pertumbuhan WHO pada fitur `Umur (bulan)`, `Jenis Kelamin`, dan `Tinggi Badan (cm)` tanpa memerlukan penskalaan fitur, serta mendukung `class_weight="balanced"` untuk menangani ketidakseimbangan kelas.
+- **Keunggulan:**
+  - Stabil dan tahan terhadap *outlier* maupun *noise* berkat agregasi banyak pohon independen.
+  - Tidak memerlukan normalisasi atau standardisasi fitur numerik.
+  - Mampu menangkap interaksi non-linear antarfitur secara alami dengan konfigurasi bawaan yang sudah sangat kompetitif.
+- **Kelemahan:**
+  - Tanpa pembatasan kedalaman (`max_depth=None`), pohon tumbuh hingga daun murni sehingga cenderung menghafal data latih (*Train Accuracy* mencapai `1,0000`).
+  - Ukuran model lebih besar dan waktu pelatihan lebih lama dibandingkan model *boosting* berbasis histogram.
 
-**Alasan Pemilihan:**  
-Dataset deteksi stunting merupakan data tabular dengan fitur antropometri (`Umur (bulan)`, `Jenis Kelamin`, dan `Tinggi Badan (cm)`) yang memiliki pola batas keputusan non-linear mengikuti standar kurva pertumbuhan WHO. XGBoost dipilih karena mampu menangkap interaksi kompleks antarfitur tersebut secara otomatis, mendukung pembobotan sampel (`sample_weight`) untuk menangani ketidakseimbangan distribusi kelas target (`normal`, `severely stunted`, `stunted`, dan `tinggi`), serta memiliki mekanisme regularisasi bawaan yang kuat untuk menekan *overfitting*.
+**2. XGBoost (*Extreme Gradient Boosting*) Classifier**
+- **Teori Singkat:**  
+  XGBoost merupakan algoritma *ensemble learning* berbasis *Gradient Boosted Decision Trees* (GBDT) yang membangun pohon keputusan secara sekuensial (*boosting*). Setiap pohon baru dilatih untuk mengoreksi kesalahan (*residual/gradient*) dari gabungan pohon sebelumnya dengan meminimalkan fungsi objektif yang terdiri atas *multi-class log loss* dan suku regularisasi ($L_1$ dan $L_2$) menggunakan pendekatan ekspansi Taylor orde kedua.
+- **Alasan Pemilihan:**  
+  Mampu menangkap interaksi kompleks antarfitur antropometri secara bertahap, mendukung pembobotan sampel (`sample_weight`) untuk menangani kelas minoritas (`stunted`), serta dilengkapi mekanisme regularisasi bawaan yang kuat untuk menekan *overfitting*.
+- **Keunggulan:**
+  - Akurasi dan *F1-Score* sangat tinggi pada data tabular terstruktur dengan batas keputusan non-linear.
+  - Dilengkapi regularisasi $L_1$ (`reg_alpha`), $L_2$ (`reg_lambda`), serta *pruning* berbasis `gamma` untuk mengontrol kompleksitas pohon.
+  - Mendukung pemrosesan paralel (`n_jobs=-1`) sehingga pelatihan berjalan cepat.
+- **Kelemahan:**
+  - Memiliki banyak *hyperparameter* sehingga membutuhkan proses *tuning* untuk mencapai keseimbangan *bias-variance* yang optimal.
+  - Pada konfigurasi *default* dengan pembobotan sampel, model cenderung agresif memprediksi kelas minoritas `stunted` sehingga *precision* pada kelas perbatasan sedikit menurun.
 
-**Keunggulan:**
-- Memiliki performa akurasi dan *F1-Score* yang sangat tinggi pada data tabular terstruktur dengan batas keputusan non-linear.
-- Dilengkapi regularisasi *L_1* (`reg_alpha`), *L_2* (`reg_lambda`), serta *pruning* berbasis parameter `gamma` untuk mengontrol kompleksitas pohon dan mencegah *overfitting*.
-- Mendukung pemrosesan paralel (`n_jobs=-1`) sehingga waktu pelatihan jauh lebih cepat dibandingkan metode *boosting* konvensional maupun *Random Forest*.
-- Mendukung pembobotan sampel (`sample_weight`) secara langsung untuk meningkatkan sensitivitas (*recall*) terhadap kelas minoritas seperti `stunted`.
-
-**Kelemahan:**
-- Memiliki banyak *hyperparameter* (`learning_rate`, `max_depth`, `subsample`, `colsample_bytree`, dll.) sehingga membutuhkan proses *tuning* yang cermat agar mencapai keseimbangan *bias-variance* yang optimal.
-- Lebih sensitif terhadap *noise* atau *outlier* dibandingkan *Random Forest* karena sifat *boosting* yang terus berfokus memperbaiki sampel yang salah diprediksi.
-- Interpretabilitas model menurun seiring bertambahnya jumlah pohon (*n_estimators*) dibandingkan pohon keputusan tunggal.
+**3. LightGBM (*Light Gradient Boosting Machine*) Classifier**
+- **Teori Singkat:**  
+  LightGBM merupakan kerangka kerja *Gradient Boosted Decision Trees* yang menggabungkan teknik *histogram-based splitting* (mengelompokkan fitur kontinu ke dalam *bin* diskrit) dan pertumbuhan pohon secara *leaf-wise* (*best-first*). Berbeda dengan pertumbuhan per tingkat kedalaman (*level-wise*), LightGBM memecah daun (*leaf*) yang memberikan penurunan *loss* terbesar secara langsung sehingga konvergensi kesalahan lebih cepat.
+- **Alasan Pemilihan:**  
+  Dipilih sebagai pembanding utama XGBoost karena efisiensi memorinya pada dataset berjumlah hampir 40.000 sampel, kecepatan pelatihan tercepat di antara ketiganya, serta dukungan parameter `class_weight="balanced"` secara langsung.
+- **Keunggulan:**
+  - Kecepatan pelatihan paling efisien berkat diskritisasi fitur berbasis histogram.
+  - Strategi *leaf-wise* mampu menangkap pola batas keputusan yang detail dengan jumlah pemisahan (*splits*) lebih sedikit.
+  - Mendukung pembobotan kelas otomatis untuk menangani ketidakseimbangan distribusi label.
+- **Kelemahan:**
+  - Pertumbuhan *leaf-wise* berisiko memicu *overfitting* apabila `num_leaves` dan `min_child_samples` tidak dikontrol dengan baik.
+  - Seperti XGBoost, performa *default*-nya masih dapat ditingkatkan secara signifikan melalui *hyperparameter tuning* terutama untuk menaikkan *precision* kelas `stunted`.
 
 #### 6.2.2 Hypothesis Space & Inductive Bias  **[M]**
 
-- **Model family / arsitektur:** *Gradient Boosted Decision Trees* (Ensemble pohon keputusan aditif berbasis *boosting*).
-- **Hypothesis space:** Himpunan fungsi penjumlahan terbobot (*additive model*) dari $K$ pohon regresi/klasifikasi ($F(x) = \sum_{k=1}^{K} f_k(x)$), di mana setiap pohon $f_k$ mempartisi ruang fitur menjadi wilayah hiper-persegi panjang (*axis-aligned rectangular regions*) sehingga membentuk fungsi keputusan *piecewise constant* yang non-linear dan mampu memodelkan interaksi antarfitur secara otomatis.
+- **Model family / arsitektur:** *Tree-Based Ensemble Learning*, yang terbagi menjadi *Bagged Decision Tree Ensemble* (Random Forest) dan *Gradient Boosted Decision Trees* (XGBoost & LightGBM).
+- **Hypothesis space:** Himpunan fungsi agregasi dari $K$ pohon keputusan ($F(x) = \sum_{k=1}^{K} f_k(x)$ atau pemungutan suara mayoritas pada Random Forest), di mana setiap pohon mempartisi ruang fitur menjadi wilayah hiper-persegi panjang (*axis-aligned hyper-rectangles*) untuk membentuk fungsi keputusan non-linear *piecewise constant* serta menangkap interaksi antarfitur secara otomatis.
 - **Inductive bias / asumsi:**
-  1. *Axis-aligned threshold splits:* Mengasumsikan batas keputusan antar kelas status gizi dapat didekati secara akurat melalui serangkaian aturan ambang batas (*threshold*) ortogonal pada masing-masing fitur (misalnya kombinasi rentang umur tertentu dan batas tinggi badan).
-  2. *Smoothness & Simplicity via Regularization:* Mengasumsikan pohon yang lebih dangkal dengan bobot daun yang kecil akan memiliki kemampuan generalisasi lebih baik pada data baru.
-  3. *Sequential Residual Correction:* Mengasumsikan kesalahan klasifikasi pada iterasi awal dapat diperbaiki secara bertahap melalui pembaruan gradien pada iterasi berikutnya.
-- **Perbandingan dengan baseline:** Jika dibandingkan dengan model *baseline* linear (seperti *Logistic Regression*) yang hanya membentuk satu batas pemisah linear (*hyperplane*), XGBoost mampu memetakan hubungan non-linear bertingkat antara umur dan tinggi badan yang berbeda untuk setiap jenis kelamin. Sementara dibandingkan *Random Forest* yang melatih pohon secara paralel dengan kedalaman penuh (cenderung menghafal data latih hingga *Train Accuracy* mencapai 100%), XGBoost mempelajari koreksi kesalahan secara bertahap dengan regularisasi bobot daun sehingga menghasilkan selisih *overfitting* (*train-validation gap*) yang lebih terkendali.
+  1. *Axis-aligned threshold splits:* Mengasumsikan batas keputusan antarkelas status gizi dapat didekati secara akurat melalui serangkaian aturan ambang batas (*threshold*) ortogonal pada masing-masing fitur (misalnya kombinasi rentang `Umur (bulan)` dan ambang `Tinggi Badan (cm)` untuk masing-masing `Jenis Kelamin`).
+  2. *Variance reduction vs Sequential residual correction:* Random Forest mengasumsikan rata-rata prediksi dari banyak pohon dalam yang didekorelasikan akan menekan varians, sedangkan XGBoost dan LightGBM mengasumsikan kesalahan pada iterasi awal dapat diperbaiki secara bertahap melalui pembaruan gradien dengan penalti regularisasi bobot daun.
+  3. *Histogram discretization (khusus LightGBM):* Mengasumsikan pengelompokan nilai kontinu ke dalam *bin* histogram tetap mempertahankan informasi batas ambang kritis kurva pertumbuhan balita.
+- **Perbandingan dengan baseline (Decision Tree CART):**  
+  Model *baseline* **Decision Tree (CART)** tunggal memiliki *inductive bias* pemisahan ambang batas non-linear (*axis-aligned splits*), namun karena hanya mengandalkan satu pohon dengan pemecahan lokal berbasis impuritas (*Gini/Entropy*), CART tunggal memiliki **varians yang tinggi** (batas keputusan kaku/berundak kasar dan sensitif terhadap variasi sampel latih). Ketiga model *advanced* mengatasi keterbatasan CART tunggal dengan dua cara berbeda:
+  1. **Random Forest** menggabungkan ratusan pohon CART yang dilatih pada sampel *bootstrap* dan subset fitur acak sehingga varians prediksi turun drastis dan batas keputusan antarkelas menjadi jauh lebih halus dan stabil.
+  2. **XGBoost dan LightGBM** membangun rangkaian pohon secara bertahap untuk mengoreksi kesalahan klasifikasi sampel-sampel sulit di area perbatasan status gizi, sekaligus menerapkan optimasi fungsi objektif global (*multi-class log loss*) dengan regularisasi ($L_1$/$L_2$) yang tidak dimiliki oleh algoritma CART standar.
 
 #### 6.2.3 Implementasi (Ringkas)  **[M]**
 ```python
@@ -458,6 +482,14 @@ import numpy as np
 from xgboost import XGBClassifier
 
 sample_weights = np.array([class_weights[label] for label in y_train])
+
+model_rf = RandomForestClassifier(
+    class_weight="balanced",
+    random_state=42,
+    n_jobs=-1
+)
+model_rf.fit(X_train, y_train)
+y_pred_rf = model_rf.predict(X_val)
 
 model_advanced = XGBClassifier(
     n_estimators=100,
@@ -469,6 +501,15 @@ model_advanced = XGBClassifier(
 )
 model_advanced.fit(X_train, y_train, sample_weight=sample_weights)
 y_pred_advanced = model_advanced.predict(X_val)
+
+model_lgbm = LGBMClassifier(
+    class_weight="balanced",
+    random_state=42,
+    n_jobs=-1,
+    verbose=-1
+)
+model_lgbm.fit(X_train, y_train)
+y_pred_lgbm = model_lgbm.predict(X_val)
 ```
 #### 6.2.4 Optimization: Hyperparameter Tuning  **[O]**
 
