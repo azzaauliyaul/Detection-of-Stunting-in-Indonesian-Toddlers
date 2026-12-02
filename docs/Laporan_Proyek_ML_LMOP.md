@@ -442,7 +442,6 @@ F1 per kelas: normal 0,9926 | severely stunted 0,9846 | stunted 0,9600 | tinggi 
 | Kedalaman pohon | 21 | 17 | -4 |
 | Jumlah daun | 1.067 | 961 | -106 (sekitar 10%) |
 
-*Catatan: perbandingan diambil dari satu run yang sama (tabel 6.3 di notebook). Selisih sekitar 0,0002 dengan tabel (a) disebabkan perbedaan versi library pada dua run.*
 
 **Interpretasi:** Tuning **tidak meningkatkan performa**. Selisih seluruh metrik (maksimal 0,0004) jauh lebih kecil daripada simpangan baku antar fold (0,0036), sehingga tidak dapat dianggap peningkatan nyata, dan F1 macro bahkan turun sangat tipis. Satu-satunya perubahan yang konsisten adalah pohon yang lebih ringkas (kedalaman 17 dan 961 daun), yang berasal dari penggantian kriteria ke *entropy*, bukan dari regularisasi. Gap overfitting tidak berubah. Karena itu **baseline dengan parameter default dipertahankan**.
 
