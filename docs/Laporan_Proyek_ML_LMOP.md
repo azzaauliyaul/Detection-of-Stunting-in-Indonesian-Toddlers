@@ -389,22 +389,36 @@ y_pred_baseline = model_baseline.predict(X_val)   # validation set; test set die
 
 #### 6.1.4 Optimization: Objective, Hyperparameter & Regularisasi  **[O]**
 
-**Objective/loss yang dioptimalkan:** Di setiap simpul, pohon memilih pemisahan (fitur dan ambang) yang paling menurunkan *Gini impurity* (ketidakmurnian kelas) secara *greedy*, dengan `class_weight` agar kelas minoritas tidak diabaikan.
+**Objective/loss yang dioptimalkan:** Di setiap simpul, pohon memilih pemisahan (fitur dan ambang) yang paling menurunkan ketidakmurnian kelas secara *greedy*, dengan `class_weight` agar kelas minoritas tidak diabaikan. Baseline memakai *Gini impurity*. Pada tahap tuning, *Gini* dibandingkan dengan *entropy*, dan kombinasi hyperparameter dipilih dengan memaksimalkan **F1 macro hasil 5-fold stratified cross-validation pada data train**.
+
+**Metode tuning:** Grid Search dengan 400 kombinasi x 5 fold (2.000 pelatihan, sekitar 1 menit).
+
+| Hyperparameter | Search space |
+|---|---|
+| `criterion` | gini, entropy |
+| `max_depth` | 10, 15, 20, 25, None |
+| `min_samples_leaf` | 1, 2, 3, 5, 10 |
+| `min_samples_split` | 2, 5, 10, 20 |
+| `class_weight` | balanced, None |
 
 **Parameter yang digunakan:**
-```
-- criterion: 'gini'
-- max_depth: None (pohon tumbuh penuh)
-- min_samples_split: 2 (default)
-- min_samples_leaf: 1 (default)
-- class_weight: balanced (dictionary dari tahap data preparation)
-- random_state: 42
-```
-**Regularisasi:** Tidak ada (baseline tanpa tuning). Kedalaman akhir pohon 21 dengan 1.069 daun. Analisis `max_depth` menunjukkan F1 macro validation berhenti naik pada kedalaman 20 (0,9813), sama dengan `None`, sehingga pembatasan kedalaman tidak memperbaiki hasil. Regularisasi lain yang dapat dicoba pada tahap berikutnya: `min_samples_leaf` dan `ccp_alpha`.
+
+| Parameter | Sebelum tuning (baseline) | Sesudah tuning (best) |
+|---|---|---|
+| `criterion` | gini | **entropy** |
+| `max_depth` | None | **20** |
+| `min_samples_split` | 2 | 2 |
+| `min_samples_leaf` | 1 | 1 |
+| `class_weight` | balanced | balanced |
+| `random_state` | 42 | 42 |
+
+F1 macro CV terbaik: **0,9765 ± 0,0036**. Lima kombinasi teratas hanya berbeda pada `max_depth` (20, 25, None) dan `class_weight` (balanced 0,9765 vs None 0,9758), dengan selisih jauh di bawah simpangan baku antar fold. Artinya pemilihan parameter tidak terlalu menentukan hasil.
+
+**Regularisasi:** Baseline tidak memakai regularisasi eksplisit. Hasil tuning memilih `min_samples_leaf=1` dan `min_samples_split=2` (nilai default), sehingga penambahan regularisasi tidak memberi manfaat. Nilai `max_depth=20` pun tidak menjadi batas yang aktif, karena kedalaman aktual pohon hasil tuning hanya 17. Analisis `max_depth` pada baseline menunjukkan F1 macro validation berhenti naik di kedalaman 20 (0,9813), sama dengan `None`. Parameter `ccp_alpha` tidak diuji dalam grid.
 
 #### 6.1.5 Hasil Awal  **[O → P]**
 
-Hasil pada **validation set** (5.914 sampel):
+**a. Hasil baseline sebelum tuning (validation set, 5.914 sampel)**
 
 | Metrik | Nilai |
 |---|---|
@@ -415,6 +429,22 @@ Hasil pada **validation set** (5.914 sampel):
 | F1 (weighted) | 0,9868 |
 
 F1 per kelas: normal 0,9926 | severely stunted 0,9846 | stunted 0,9600 | tinggi 0,9880.
+
+**b. Perbandingan sebelum vs sesudah tuning (validation set)**
+
+| Metrik | Sebelum tuning | Sesudah tuning | Selisih |
+|---|---|---|---|
+| Accuracy | 0,9866 | 0,9870 | +0,0004 |
+| Recall (macro) | 0,9802 | 0,9806 | +0,0004 |
+| F1 (macro) | 0,9811 | 0,9808 | -0,0003 |
+| F1 (macro) train | 1,0000 | 1,0000 | 0 |
+| Gap train-validation | 0,0189 | 0,0192 | +0,0003 |
+| Kedalaman pohon | 21 | 17 | -4 |
+| Jumlah daun | 1.067 | 961 | -106 (sekitar 10%) |
+
+*Catatan: perbandingan diambil dari satu run yang sama (tabel 6.3 di notebook). Selisih sekitar 0,0002 dengan tabel (a) disebabkan perbedaan versi library pada dua run.*
+
+**Interpretasi:** Tuning **tidak meningkatkan performa**. Selisih seluruh metrik (maksimal 0,0004) jauh lebih kecil daripada simpangan baku antar fold (0,0036), sehingga tidak dapat dianggap peningkatan nyata, dan F1 macro bahkan turun sangat tipis. Satu-satunya perubahan yang konsisten adalah pohon yang lebih ringkas (kedalaman 17 dan 961 daun), yang berasal dari penggantian kriteria ke *entropy*, bukan dari regularisasi. Gap overfitting tidak berubah. Karena itu **baseline dengan parameter default dipertahankan**.
 
 **Diagnosis kecocokan model:** F1 macro train = 1,0000 dan validation = 0,9813 (gap sekitar 0,019). Artinya model *overfitting ringan* (menghafal data latih), tetapi tidak *underfitting* karena skor validation tetap tinggi. Kelas `stunted` menjadi yang terlemah (F1 0,9600). Fitur paling berpengaruh adalah tinggi badan (0,5177), lalu umur (0,4232), dan jenis kelamin (0,0591).
 
@@ -573,10 +603,10 @@ Berdasarkan evaluasi pada *validation set* ($N = 5.914$), proses *hyperparameter
 
 #### 6.3.1 Deskripsi Model  **[M]**
 
-**Nama Model:** [Nama arsitektur, misal: CNN / LSTM / MLP]
+**Nama Model:** MLP
 
 ** (Centang) Jenis Deep Learning: **
-- [ ] Multilayer Perceptron (MLP) - untuk tabular
+- [x] Multilayer Perceptron (MLP) - untuk tabular
 - [ ] Convolutional Neural Network (CNN) - untuk image
 - [ ] Recurrent Neural Network (LSTM/GRU) - untuk sequential/text
 - [ ] Transfer Learning - untuk image
@@ -585,38 +615,39 @@ Berdasarkan evaluasi pada *validation set* ($N = 5.914$), proses *hyperparameter
 - [ ] Neural Collaborative Filtering - untuk recommender
 
 **Alasan Pemilihan:**  
-[Mengapa arsitektur ini cocok untuk dataset Anda?]
+MLP cocok karena data berbentuk tabular dengan tiga fitur per sampel (umur, jenis kelamin, tinggi badan) yang tidak memiliki struktur spasial maupun sekuensial. MLP mampu mempelajari interaksi non-linear antar fitur (umur x tinggi x jenis kelamin) tanpa feature engineering. 
 
 #### 6.3.2 Arsitektur Model, Hypothesis Space & Inductive Bias  **[M]**
 
-**Inductive bias arsitektur:** [misal: CNN → lokalitas & translation invariance; LSTM → ketergantungan sekuensial; MLP → tanpa asumsi struktur]  
-**Hypothesis space:** [kapasitas model: jumlah layer, unit, parameter]
-
+**Inductive bias arsitektur:** MLP tidak mengasumsikan struktur spasial atau sekuensial. Asumsinya hanya bahwa fungsi target relatif halus (ReLU membentuk fungsi piecewise-linear) dan bahwa semua fitur dapat berinteraksi karena lapisannya terhubung penuh. Bias yang minimal ini sesuai untuk data tabular dengan tiga fitur tanpa struktur khusus.  
+**Hypothesis space:** Fungsi piecewise-linear dari 3 fitur ke 4 kelas yang dapat dibentuk MLP dengan 4 hidden layer (128-128-64-32) dan 27.492 parameter, dengan kapasitas besar yang dikendalikan lewat EarlyStopping.
 **Deskripsi Layer:**
 
-[Jelaskan arsitektur secara detail atau buat tabel]
+| No | Layer | Output shape | Parameter | Perhitungan |
+|---|---|---|---|---|
+| 1 | Input | (None, 3) | 0 | umur, jenis kelamin, tinggi badan |
+| 2 | Dense 128 + ReLU (hidden 1) | (None, 128) | 512 | 3x128 + 128 |
+| 3 | Dense 128 + ReLU (hidden 2) | (None, 128) | 16.512 | 128x128 + 128 |
+| 4 | Dense 64 + ReLU (hidden 3) | (None, 64) | 8.256 | 128x64 + 64 |
+| 5 | Dense 32 + ReLU (hidden 4) | (None, 32) | 2.080 | 64x32 + 32 |
+| 6 | Dense 4 + Softmax (output) | (None, 4) | 132 | 32x4 + 4 |
 
-**Contoh:**
 ```
-1. Input Layer: shape (224, 224, 3)
-2. Conv2D: 32 filters, kernel (3,3), activation='relu'
-3. MaxPooling2D: pool size (2,2)
-4. Conv2D: 64 filters, kernel (3,3), activation='relu'
-5. MaxPooling2D: pool size (2,2)
-6. Flatten
-7. Dense: 128 units, activation='relu'
-8. Dropout: 0.5
-9. Dense: 10 units, activation='softmax'
-
-Total parameters: [jumlah]
-Trainable parameters: [jumlah]
+Total parameters        : 27.492 (107,39 KB)
+Trainable parameters    : 27.492
+Non-trainable parameters: 0
 ```
 
 #### 6.3.3 Input & Preprocessing Khusus  **[M]**
 
-**Input shape:** [Sebutkan dimensi input]  
+**Input shape:** `(3,)` per sampel, yaitu `(None, 3)` per batch. Fitur: Umur (bulan), Jenis Kelamin, Tinggi Badan (cm), bertipe `float32`. 
 **Preprocessing khusus untuk DL:**
-- [Sebutkan preprocessing khusus seperti normalisasi, augmentasi, dll.]
+- **Normalisasi:** `StandardScaler` pada Umur dan Tinggi Badan (di-fit hanya pada data train), agar skala fitur seragam dan optimasi gradient descent stabil.
+- **Jenis Kelamin:** label-encoding biner (laki-laki = 0, perempuan = 1), tanpa one-hot karena hanya dua kategori.
+- **Label target:** integer hasil `LabelEncoder` (0-3), dipakai dengan loss `sparse_categorical_crossentropy`.
+- **Ketidakseimbangan kelas:** `class_weight` balanced (normal 0,458; severely stunted 1,512; stunted 2,231; tinggi 1,413).
+- **Augmentasi:** tidak dipakai, karena data tabular dan perubahan nilai tinggi/umur dapat mengubah label.
+- **Split:** 70/15/15 stratified (Train 27.597 | Val 5.914 | Test 5.914).
 
 #### 6.3.4 Optimization: Konfigurasi Training  **[O]**
 
@@ -642,33 +673,23 @@ Trainable parameters: [jumlah]
 
 #### 6.3.5 Implementasi (Ringkas)  **[M + O]**
 
-**Framework:** TensorFlow/Keras / PyTorch
+**Framework:** TensorFlow/Keras 2.21.0
 ```python
-# Contoh kode TensorFlow/Keras
-import tensorflow as tf
-from tensorflow import keras
+def build_mlp(input_dim, num_classes, units=(128, 128, 64, 32), dropout=0.0, use_bn=False, lr=1e-3):
+    inputs = keras.Input(shape=(input_dim,), name='fitur')
+    x = inputs
+    for i, u in enumerate(units, 1):          # 4 iterasi = 4 hidden layer
+        x = layers.Dense(u, kernel_initializer='he_normal', name=f'dense_{i}')(x)
+        x = layers.Activation('relu', name=f'relu_{i}')(x)
+    outputs = layers.Dense(num_classes, activation='softmax', name='output')(x)
+    model = keras.Model(inputs, outputs, name='mlp_stunting')
+    model.compile(optimizer=keras.optimizers.Adam(learning_rate=lr),
+                  loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+    return model
 
-model_dl = keras.Sequential([
-    keras.layers.Dense(128, activation='relu', input_shape=(input_dim,)),
-    keras.layers.Dropout(0.3),
-    keras.layers.Dense(64, activation='relu'),
-    keras.layers.Dropout(0.3),
-    keras.layers.Dense(num_classes, activation='softmax')
-])
-
-model_dl.compile(
-    optimizer='adam',
-    loss='categorical_crossentropy',
-    metrics=['accuracy']
-)
-
-history = model_dl.fit(
-    X_train, y_train,
-    validation_split=0.2,
-    epochs=50,
-    batch_size=32,
-    callbacks=[early_stopping]
-)
+mlp = build_mlp(Xtr.shape[1], NUM_CLASSES)
+history = mlp.fit(Xtr, y_train, validation_data=(Xva, y_val), epochs=200, batch_size=256,
+                  class_weight=class_weights, callbacks=callbacks, verbose=2)
 ```
 
 #### 6.3.6 Training Process & Diagnosis Optimasi  **[O]**
