@@ -472,28 +472,59 @@ y_pred_advanced = model_advanced.predict(X_val)
 ```
 #### 6.2.4 Optimization: Hyperparameter Tuning  **[O]**
 
-**Parameter yang digunakan:**
-```
-[Tuliskan parameter penting, contoh:]
-- n_estimators: 100
-- max_depth: 10
-- learning_rate: 0.1
-- min_samples_split: 2
-```
+**Parameter Utama yang Dioptimasi:**
+- **Random Forest:** `n_estimators`, `max_depth`, `min_samples_split`, `min_samples_leaf`, `max_features`
+- **XGBoost:** `n_estimators`, `max_depth`, `learning_rate`, `min_child_weight`, `subsample`, `colsample_bytree`, `gamma`, `reg_alpha`, `reg_lambda`
+- **LightGBM:** `n_estimators`, `num_leaves`, `max_depth`, `learning_rate`, `min_child_samples`, `subsample`, `colsample_bytree`, `reg_alpha`, `reg_lambda`
 
-**Hyperparameter Tuning (WAJIB minimal 1 metode sederhana):**
-- Metode: [Grid Search / Random Search / Bayesian Optimization]
-- Search space: [rentang parameter yang dicoba]
-- Skema validasi: [k-fold CV / validation set]
-- Best parameters: [...]
-- Skor validasi sebelum vs sesudah tuning: [...]
+**Konfigurasi Hyperparameter Tuning:**
+- **Metode:** *Randomized Search* (`RandomizedSearchCV`) dengan `n_iter=25` untuk Random Forest dan `n_iter=30` untuk XGBoost serta LightGBM, dilanjutkan *refit* menggunakan *early stopping* (`early_stopping_rounds=30`) pada XGBoost dan LightGBM.
+- **Search Space:**
+  - *Random Forest:* `n_estimators` $\in \{100, 200, 300\}$, `max_depth` $\in \{10, 15, 20, 25, \text{None}\}$, `min_samples_split` $\in \{2, 5, 10\}$, `min_samples_leaf` $\in \{1, 2, 4, 8\}$, `max_features` $\in \{\text{'sqrt'}, \text{'log2'}, \text{None}\}$.
+  - *XGBoost:* `n_estimators` $\in \{100, 200, 300, 400\}$, `max_depth` $\in \{4, 6, 8, 10\}$, `learning_rate` $\in \{0.03, 0.05, 0.1, 0.15\}$, `min_child_weight` $\in \{1, 3, 5, 7\}$, `subsample` $\in \{0.7, 0.8, 0.9, 1.0\}$, `colsample_bytree` $\in \{0.7, 0.8, 0.9, 1.0\}$, `gamma` $\in \{0, 0.1, 0.2, 0.5\}$, `reg_alpha` $\in \{0, 0.01, 0.1, 1.0\}$, `reg_lambda` $\in \{1.0, 1.5, 2.0, 5.0\}$.
+  - *LightGBM:* `n_estimators` $\in \{100, 200, 300, 400\}$, `num_leaves` $\in \{15, 31, 63, 127\}$, `max_depth` $\in \{-1, 6, 8, 10, 12\}$, `learning_rate` $\in \{0.03, 0.05, 0.1, 0.15\}$, `min_child_samples` $\in \{10, 20, 30, 50\}$, `subsample` $\in \{0.7, 0.8, 0.9, 1.0\}$, `colsample_bytree` $\in \{0.7, 0.8, 0.9, 1.0\}$, `reg_alpha` $\in \{0, 0.01, 0.1, 1.0\}$, `reg_lambda` $\in \{0, 1.0, 2.0, 5.0\}$.
+- **Skema Validasi:** *5-Fold Stratified Cross-Validation* (`StratifiedKFold(n_splits=5, shuffle=True, random_state=42)`) pada data latih ($N = 27.597$) dengan metrik optimasi utama **Macro F1-Score**, serta evaluasi dan pemantauan *early stopping* pada *validation set* ($N = 5.914$) tanpa menyentuh *test set*.
+- **Best Parameters:**
+  - *Random Forest* (`Best CV Macro F1 = 0.9842`): `n_estimators=200`, `max_depth=None`, `min_samples_split=2`, `min_samples_leaf=1`, `max_features='log2'`.
+  - *XGBoost* (`Best CV Macro F1 = 0.9654`): `max_depth=10`, `learning_rate=0.1`, `min_child_weight=1`, `subsample=0.7`, `colsample_bytree=1.0`, `gamma=0`, `reg_alpha=0.01`, `reg_lambda=1.5`, dengan jumlah pohon optimal **442 iterasi** hasil *early stopping*.
+  - *LightGBM* (`Best CV Macro F1 = 0.9723`): `num_leaves=127`, `max_depth=-1`, `learning_rate=0.05`, `min_child_samples=10`, `subsample=1.0`, `subsample_freq=1`, `colsample_bytree=0.9`, `reg_alpha=0`, `reg_lambda=2.0`, dengan jumlah pohon optimal **404 iterasi** hasil *early stopping*.
+
+**Skor Validasi Sebelum vs Sesudah Tuning:**
+
+| Metrik Evaluasi | RF Default | RF Tuned | XGB Default | XGB Tuned | LGBM Default | LGBM Tuned |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Train Accuracy** | 1,0000 | 1,0000 | 0,9870 | 0,9922 | 0,9814 | 0,9920 |
+| **Val Accuracy** | 0,9899 | 0,9899 | 0,9777 | **0,9856** | 0,9713 | **0,9844** |
+| **Overfit Gap (*Train - Val*)** | 0,0101 | 0,0101 | 0,0093 | **0,0065** | 0,0101 | **0,0075** |
+| **Val Macro F1** | 0,9865 | 0,9864 | 0,9711 | **0,9805** | 0,9620 | **0,9781** |
+| **Val Weighted F1** | 0,9899 | 0,9899 | 0,9779 | **0,9857** | 0,9719 | **0,9845** |
+| **Val Macro Precision** | 0,9866 | 0,9865 | 0,9628 | **0,9773** | 0,9505 | **0,9749** |
+| **Val Macro Recall** | 0,9863 | 0,9863 | 0,9801 | **0,9839** | 0,9762 | **0,9814** |
 
 #### 6.2.5 Kontrol Overfitting  **[O]**
-[Jelaskan regularisasi/pembatasan kompleksitas yang dipakai, misal: max_depth, min_samples_leaf, early stopping pada boosting]
+
+Untuk memastikan ketiga model *advanced* memiliki kemampuan generalisasi yang baik dan tidak sekadar menghafal data latih, diterapkan beberapa mekanisme pengendalian *overfitting* berikut:
+1. **Early Stopping pada Gradient Boosting:** Pada XGBoost dan LightGBM diterapkan `early_stopping_rounds=30` dengan memantau *multi-class log loss* pada *validation set*. Pelatihan dihentikan otomatis ketika *validation loss* tidak mengalami perbaikan selama 30 iterasi berturut-turut, sehingga XGBoost berhenti optimal pada **iterasi ke-442** dan LightGBM pada **iterasi ke-404**.
+2. **Regularisasi Bobot Daun ($L_1$ dan $L_2$):** Penambahan penalti `reg_lambda=1.5` dan `reg_alpha=0.01` pada XGBoost serta `reg_lambda=2.0` pada LightGBM membatasi besarnya skor koreksi pada setiap daun pohon agar tidak bereaksi berlebihan terhadap *noise*.
+3. **Subsampling Baris dan Fitur:** XGBoost menggunakan `subsample=0.7` (melatih tiap pohon pada 70% sampel acak), sedangkan LightGBM menggunakan `colsample_bytree=0.9` (memilih 90% fitur secara acak) untuk menurunkan korelasi antarpohon dan menekan varians.
+4. **Pembatasan Ukuran Daun Minimum & Agregasi Bootstrap:** LightGBM membatasi minimum sampel per daun melalui `min_child_samples=10`, sedangkan Random Forest mereduksi varians melalui agregasi 200 pohon keputusan independen berbasis *bootstrap sampling* dan pemilihan subset fitur `max_features='log2'`.
+
+Hasil kontrol tersebut tercermin dari menurunnya *Overfit Gap* (*Train Accuracy - Val Accuracy*) pada XGBoost dari `0,0093` menjadi `0,0065` dan pada LightGBM dari `0,0101` menjadi `0,0075`, sementara Random Forest tetap stabil pada *gap* `0,0101`.
 
 #### 6.2.6 Hasil Model  **[O → P]**
 
-**[Tuliskan hasil pada validation set; evaluasi akhir dijelaskan di Bab 7]**
+Berdasarkan evaluasi pada *validation set* ($N = 5.914$), proses *hyperparameter tuning* memberikan peningkatan performa yang signifikan pada keluarga model *gradient boosting*, sementara Random Forest tetap mempertahankan posisi tertinggi:
+
+| Kelas Target | Metrik | Tuned Random Forest | Tuned XGBoost | Tuned LightGBM |
+| :--- | :--- | :---: | :---: | :---: |
+| **normal** *(n=3.227)* | Precision / Recall / F1 | 0,9932 / 0,9944 / **0,9938** | 0,9953 / 0,9873 / 0,9913 | 0,9944 / 0,9882 / 0,9913 |
+| **severely stunted** *(n=978)* | Precision / Recall / F1 | 0,9898 / 0,9898 / **0,9898** | 0,9847 / 0,9857 / 0,9852 | 0,9866 / 0,9765 / 0,9815 |
+| **stunted** *(n=663)* | Precision / Recall / F1 | 0,9715 / 0,9774 / **0,9744** | 0,9473 / 0,9759 / 0,9614 | 0,9322 / 0,9744 / 0,9528 |
+| **tinggi** *(n=1.046)* | Precision / Recall / F1 | 0,9913 / 0,9837 / **0,9875** | 0,9819 / 0,9866 / 0,9843 | 0,9866 / 0,9866 / 0,9866 |
+
+**Analisis Ringkas Hasil Validasi:**
+- **Peningkatan pada Boosting:** *Tuning* meningkatkan *Val Macro F1* XGBoost sebesar **+0,0094** (dari `0,9711` menjadi `0,9805`) dan LightGBM sebesar **+0,0161** (dari `0,9620` menjadi `0,9781`). Peningkatan terbesar terjadi pada *Precision* kelas minoritas `stunted` (XGBoost naik dari `0,8997` ke `0,9473`; LightGBM naik dari `0,8451` ke `0,9322`), sehingga kesalahan klasifikasi balita `normal` sebagai `stunted` berkurang drastis.
+- **Performa Terbaik Model Advanced:** **Tuned Random Forest** mencatat skor tertinggi pada *validation set* dengan *Val Accuracy* **98,99%** dan *Val Macro F1* **0,9864**, diikuti ketat oleh **Tuned XGBoost** (*Val Accuracy* **98,56%**, *Val Macro F1* **0,9805**) dan **Tuned LightGBM** (*Val Accuracy* **98,44%**, *Val Macro F1* **0,9781**). Pengujian akhir menggunakan *test set* akan dilakukan pada Bab 7.
 
 ---
 
