@@ -648,27 +648,73 @@ Non-trainable parameters: 0
 - **Augmentasi:** tidak dipakai, karena data tabular dan perubahan nilai tinggi/umur dapat mengubah label.
 - **Split:** 70/15/15 stratified (Train 27.597 | Val 5.914 | Test 5.914).
 
-#### 6.3.4 Optimization: Konfigurasi Training  **[O]**
+#### 6.3.4 Optimization: Konfigurasi Training **[O]**
 
 **Training Configuration:**
-```
-- Optimizer: Adam / SGD / RMSprop
-- Learning rate: [nilai]
-- Loss function: [categorical_crossentropy / mse / binary_crossentropy / etc.]
-- Metrics: [accuracy / mae / etc.]
-- Batch size: [nilai]
-- Epochs: [nilai]
-- Validation split: [nilai] atau menggunakan validation set terpisah
-- Callbacks: [EarlyStopping, ModelCheckpoint, ReduceLROnPlateau, etc.]
-- Regularisasi: [Dropout / L2 / BatchNorm / augmentasi]
+
+```text
+- Optimizer        : Adam
+- Learning rate    : 0.001
+- Loss function    : sparse_categorical_crossentropy
+- Metrics          : accuracy
+- Batch size       : 256
+- Epochs           : 200
+- Validation split : Menggunakan validation set terpisah (Xva, y_val)
+- Callbacks        :
+  1. ReduceLROnPlateau
+     - monitor = val_loss
+     - factor = 0.5
+     - patience = 6
+     - min_lr = 1e-6
+  2. EarlyStopping
+     - monitor = val_loss
+     - patience = 20
+     - restore_best_weights = True
+- Regularisasi     : Tidak menggunakan Dropout dan BatchNormalization
+                     pada konfigurasi model terbaik.
 ```
 
-**Eksperimen optimasi (minimal 2 konfigurasi dibandingkan):**
+**Eksperimen Optimasi:**
 
-| Eksperimen | Learning Rate | Batch Size | Regularisasi | Val Loss | Val Metric |
-|------------|---------------|------------|--------------|----------|------------|
-| Exp-1 | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Exp-2 | [ ] | [ ] | [ ] | [ ] | [ ] |
+Empat konfigurasi eksperimen dilakukan untuk membandingkan pengaruh learning rate, batch size, regularisasi, dan kompleksitas arsitektur terhadap performa model.
+
+| Eksperimen | Learning Rate | Batch Size | Regularisasi | Val Loss | Val Accuracy |
+|------------|---------------|------------|--------------|----------|--------------|
+| Exp-1 Baseline | 0.001 | 256 | Tidak ada | 0.0188 | 0.9934 |
+| Exp-2 Regularized | 0.001 | 256 | Dropout 0.2 + BatchNorm | 0.1518 | 0.9319 |
+| Exp-3 Fine-Grained | 0.0005 | 128 | Dropout 0.1 | 0.0523 | 0.9800 |
+| Exp-4 Compact | 0.001 | 256 | Tidak ada | 0.0317 | 0.9868 |
+
+**Analisis Hasil Eksperimen:**
+- Exp-1 Baseline memperoleh performa terbaik dengan Val Loss  0.0188 dan Val Accuracy 99.34%.
+- Exp-2 menggunakan Dropout dan BatchNormalization, tetapi menghasilkan performa yang lebih rendah dibandingkan konfigurasi baseline.
+- Exp-3 menggunakan learning rate lebih kecil(0.0005), dan batch size 128.
+- Exp-4 menggunakan arsitektur yang lebih sederhana dengan jumlah hidden layer lebih sedikit.
+
+Hasil menunjukkan bahwa penambahan regularisasi atau perubahan konfigurasi arsitektur belum bisa meningkatkan performa model baseline. Jadi Exp-1 dipilih sebagai konfigurasi model final karena menghasilkan Val Loss paling rendah dan Val Accuracy paling tinggi.
+
+---
+
+**Perbandingan Model Design (Notebook 04) dengan Model Optimization (Notebook 05):**
+
+| Aspek | Notebook 04 - Deep Learning Design | Notebook 05 - Deep Learning Optimization |
+|---|---|---|
+| Tujuan | Merancang model MLP baseline | Mengoptimalkan dan membandingkan konfigurasi training |
+| Arsitektur baseline | 4 hidden layer: 128, 128, 64, 32 neuron | Menggunakan arsitektur baseline dan beberapa variasi |
+| Optimizer | Adam | Adam |
+| Learning Rate Baseline | 0.001 | 0.001 |
+| Batch Size Baseline | 256 | 256 |
+| Loss Function | sparse_categorical_crossentropy | sparse_categorical_crossentropy |
+| Metrics | Accuracy | Accuracy |
+| Regularisasi Baseline | Tidak menggunakan Dropout dan BatchNormalization | Dibandingkan dengan konfigurasi yang menggunakan Dropout dan BatchNormalization |
+| Eksperimen | Model baseline | 4 konfigurasi eksperimen |
+| Hasil Akhir | Model rancangan awal | Exp-1 dipilih sebagai model terbaik |
+
+**Analisis Perbandingan:**
+
+Pada Notebook 05 model baseline digunakan kembali sebagai Exp-1 untuk acuan perbandingan dengan tiga konfigurasi lainnya(Exp-2 Regularized, Exp-3 Fine-Grained, Exp-4 Compact). Exp-1 tetap menghasilkan performa terbaik.
+
+Proses optimasi tidak selalu harus menghasilkan konfigurasi yang berbeda dari model awal. Hasil eksperimen menunjukkan bahwa konfigurasi baseline merupakan pilihan terbaik berdasarkan metrik validasi.
 
 #### 6.3.5 Implementasi (Ringkas)  **[M + O]**
 
@@ -691,32 +737,111 @@ history = mlp.fit(Xtr, y_train, validation_data=(Xva, y_val), epochs=200, batch_
                   class_weight=class_weights, callbacks=callbacks, verbose=2)
 ```
 
-#### 6.3.6 Training Process & Diagnosis Optimasi  **[O]**
+#### 6.3.6 Training Process & Diagnosis Optimasi **[O]**
 
-**Training Time:**  
-[Sebutkan waktu training total, misal: 15 menit]
+**Training Time:**
 
-**Computational Resource:**  
-[CPU / GPU, platform: Local / Google Colab / Kaggle]
+Model final menggunakan konfigurasi Exp-1 Baseline dengan waktu training sebesar **125.70 detik atau sekitar 2 menit 6 detik**. Proses training dilakukan selama 200 epoch.
+
+Berikut perbandingan waktu training dari seluruh eksperimen:
+
+| Eksperimen | Jumlah Epoch | Waktu Training |
+|------------|--------------|----------------|
+| Exp-1 Baseline | 200 | 125.70 detik |
+| Exp-2 Regularized | 101 | 107.05 detik |
+| Exp-3 Fine-Grained | 86 | 102.30 detik |
+| Exp-4 Compact | 200 | 77.36 detik |
+
+**Computational Resource:**
+
+```text
+- Operating System : Linux 6.6.159+
+- Compute Device   : CPU (x86_64)
+- CPU Cores        : 2 logical cores
+- Total RAM        : 12.67 GB
+- Python Version   : 3.13.18
+- TensorFlow       : 2.21.0
+- Platform         : Lingkungan Linux
+```
 
 **Training History Visualization:**
 
-[Insert plot loss dan accuracy/metric per epoch]
+1. **Training & Validation Loss** menunjukkan perubahan nilai loss pada data training dan validation selama proses pembelajaran. Penurunan nilai loss menunjukkan bahwa model semakin baik dalam mempelajari pola data.
 
-**Contoh visualisasi yang WAJIB:**
-1. **Training & Validation Loss** per epoch
-2. **Training & Validation Accuracy/Metric** per epoch
+3. **Training & Validation Accuracy** menunjukkan perubahan akurasi model pada data training dan validation. Peningkatan akurasi menunjukkan bahwa model semakin baik dalam melakukan klasifikasi.
+
+<img src="/img/dl_optimization_learning_curves.png" width="500" alt="box plot">
 
 **Analisis Training:**
-- Apakah model mengalami overfitting? [Ya/Tidak, jelaskan]
-- Apakah model sudah converge? [Ya/Tidak, jelaskan]
-- Apakah perlu lebih banyak epoch? [Ya/Tidak, jelaskan]
-- Apakah learning rate sesuai (loss stabil/osilasi/lambat)? [Jelaskan]
+- Apakah model mengalami overfitting?
+
+  Tidak terdapat indikasi overfitting berdasarkan evaluasi metrik. Training Accuracy 99.43%, dan Val Accuracy 99.34%. Gap-nya hanya 0.09 percentage points. Nilai Test Accuracy 99.19% juga menunjukkan performa yang mendekati hasil validasi.
+- Apakah model sudah converge?
+
+  Ya, ditunjukkan oleh penurunan loss pada training dan validation serta peningkatan akurasi hingga mendekati 99%. Pada epoch berikutnya, perubahan performa relatif kecil.
+- Apakah perlu lebih banyak epoch? 
+
+  Tidak, karena model sudah menjalani training selama 200 epoch dan menghasilkan performa yang tinggi.
+- Apakah learning rate sesuai (loss stabil/osilasi/lambat)?
+
+  Loss stabil, Exp-1 menghasilkan Val Loss yang rendah(0.0188), dan Val Accuracy yang tinggi(0.9934), menunjukkan model memiliki performa validasi yang baik.
 
 #### 6.3.7 Model Summary
+
+Model final yang dipilih adalah **MLP Stunting** dengan arsitektur empat hidden layer. Setiap hidden layer menggunakan fungsi aktivasi ReLU, sedangkan output layer menggunakan fungsi aktivasi Softmax untuk melakukan klasifikasi ke dalam empat kelas.
+
+**Ringkasan Arsitektur Model:**
+
+```text
+Model: "mlp_stunting"
+
+Layer (Type)       Output Shape       Param #
+------------------------------------------------
+InputLayer         (None, 3)                 0
+Dense              (None, 128)             512
+ReLU               (None, 128)               0
+Dense              (None, 128)          16,512
+ReLU               (None, 128)               0
+Dense              (None, 64)            8,256
+ReLU               (None, 64)                0
+Dense              (None, 32)            2,080
+ReLU               (None, 32)                0
+Dense              (None, 4)               132
+------------------------------------------------
+
+Total params       : 82,478
+Trainable params   : 27,492
+Non-trainable      : 0
+Optimizer params   : 54,986
 ```
-[Paste model.summary() output atau rangkuman arsitektur]
+
+**Evaluasi Model Final:**
+
+| Metrik | Hasil |
+|--------|-------|
+| Test Loss | 0.0223 |
+| Test Accuracy | 0.9919 |
+| Macro Average F1-Score | 0.9882 |
+| Weighted Average F1-Score | 0.9919 |
+
+**Penyimpanan Model:**
+
+Model final disimpan menggunakan format Keras dengan nama file:
+
+```text
+[mlp_stunting_final.keras](/data/mlp_stunting_final.keras)
 ```
+
+Selain model final, hasil perbandingan eksperimen juga disimpan dalam file:
+
+```text
+[dl_optimization_experiments.csv](/data/dl_optimization_experiments.csv)
+```
+
+**Kesimpulan:**
+
+Model MLP Stunting final memiliki empat hidden layer(128, 128, 64, dan 32). Model menggunakan 27,492 trainable parameters dan menghasilkan Test Accuracy sebesar 99.19%.
+
 
 ---
 
