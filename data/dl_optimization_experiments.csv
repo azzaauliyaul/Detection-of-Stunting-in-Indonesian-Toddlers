@@ -1,0 +1,5 @@
+Eksperimen,Hidden Layers,Total Params,LR,Batch Size,Dropout,BatchNorm,Epochs Run,Waktu (detik),Train Acc,Val Loss,Val Acc,Test Loss,Test Acc
+Exp 1 - Baseline (Notebook 04),"(128, 128, 64, 32)",27492,0.001,256,0.0,False,200,120.47,0.9943,0.0188,0.9934,0.0223,0.9919
+"Exp 4 - Compact (64, 32)","(64, 32)",2468,0.001,256,0.0,False,200,82.12,0.987,0.0317,0.9868,0.0375,0.9855
+"Exp 3 - Fine-Grained (LR 5e-4, Batch 128)","(128, 128, 64, 32)",27492,0.0005,128,0.1,False,86,103.39,0.9816,0.0523,0.98,0.0598,0.9777
+Exp 2 - Regularized (Dropout 0.2 + BN),"(128, 128, 64, 32)",28900,0.001,256,0.2,True,101,106.04,0.927,0.1518,0.9319,0.1687,0.92
