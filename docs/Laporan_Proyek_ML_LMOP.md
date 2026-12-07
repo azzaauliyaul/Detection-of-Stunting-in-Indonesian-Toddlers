@@ -770,7 +770,7 @@ Berikut perbandingan waktu training dari seluruh eksperimen:
 
 3. **Training & Validation Accuracy** menunjukkan perubahan akurasi model pada data training dan validation. Peningkatan akurasi menunjukkan bahwa model semakin baik dalam melakukan klasifikasi.
 
-<img src="/img/dl_optimization_learning_curves.png" width="500" alt="box plot">
+<img src="/img/dl_optimization_learning_curves.png" width="900" alt="curver-dl">
 
 **Analisis Training:**
 - Apakah model mengalami overfitting?
@@ -828,19 +828,19 @@ Optimizer params   : 54,986
 
 Model final disimpan menggunakan format Keras dengan nama file:
 
-```text
+
 [mlp_stunting_final.keras](/data/mlp_stunting_final.keras)
-```
+
 
 Selain model final, hasil perbandingan eksperimen juga disimpan dalam file:
 
-```text
+
 [dl_optimization_experiments.csv](/data/dl_optimization_experiments.csv)
-```
+
 
 **Kesimpulan:**
 
-Model MLP Stunting final memiliki empat hidden layer(128, 128, 64, dan 32). Model menggunakan 27,492 trainable parameters dan menghasilkan Test Accuracy sebesar 99.19%.
+Model MLP Stunting final memiliki empat hidden layer dengan jumlah neuron masing-masing 128, 128, 64, dan 32. Model menggunakan 27,492 trainable parameters dengan fungsi aktivasi ReLU pada hidden layer dan Softmax pada output layer untuk melakukan klasifikasi empat kelas.
 
 
 ---
