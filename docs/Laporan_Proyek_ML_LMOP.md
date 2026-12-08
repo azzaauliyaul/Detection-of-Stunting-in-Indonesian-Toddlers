@@ -79,7 +79,7 @@ Ide proyek **berasal dari mahasiswa** dan harus selaras dengan **salah satu** da
 **Sumber ide:** Ide ini berasal dari permasalahan klasifikasi gizi balita di posyandu yang masih sering dilakukan secara manual menggunakan tabel kurva standar pertumbuhan fisik. dari permasalahan tersebut penerapan model klasifikasi machine learning dapat digunakan untuk membantu proses deteksi risiko stunting secara lebih cepat dan konsisten.
 
 ### 2.3 Ringkasan Alur Lifecycle Proyek
-Proyek ini dijalankan mengikuti kerangka kerja Machine Learning Lifecycle (L-M-O-P) secara terstruktur dan bertahap. Pada tahap Learning Problem (L), masalah dirumuskan sebagai tugas klasifikasi multi-kelas untuk memprediksi status gizi balita menggunakan dataset dengan metrik keberhasilan utama berupa Macro F1-Score dan Recall pada kategori stunting. Pada tahap Model Design (M), dirancang tiga model komparatif yang meliputi Multinomial Logistic Regression sebagai model dasar linear, LightGBM Classifier sebagai model advanced berbasis gradient boosting, dan Multilayer Perceptron (MLP) sebagai model deep learning berlapis. Pada tahap Optimization (O), dilakukan penanganan ketidakseimbangan kelas menggunakan class weights, penyetelan hyperparameter (seperti learning rate dan kedalaman pohon), serta penerapan teknik regularisasi (dropout dan batch normalization) untuk menjaga kestabilan konvergensi. Pada tahap Predict & Evaluate (P), performa ketiga model diuji pada data uji independen (unseen test set) menggunakan matriks konfusi dan metrik evaluasi terkait. Apabila evaluasi pada tahap P menemukan tingginya angka false negative pada kelas balita berisiko, iterasi perbaikan akan dilakukan kembali ke tahap L/O melalui penyesuaian strategi pembobotan sampel atau penataan ulang fungsi objektif sebelum model akhir ditetapkan.
+Proyek ini dijalankan mengikuti kerangka kerja Machine Learning Lifecycle (L-M-O-P) secara terstruktur dan bertahap. Pada tahap Learning Problem (L), masalah dirumuskan sebagai tugas klasifikasi multi-kelas untuk memprediksi status gizi balita menggunakan dataset dengan metrik keberhasilan utama berupa Macro F1-Score dan Recall pada kategori stunting. Pada tahap Model Design (M), dirancang tiga model komparatif yang meliputi Decision Tree sebagai model dasar linear, LightGBM Classifier sebagai model advanced berbasis gradient boosting, dan Multilayer Perceptron (MLP) sebagai model deep learning berlapis. Pada tahap Optimization (O), dilakukan penanganan ketidakseimbangan kelas menggunakan class weights, penyetelan hyperparameter (seperti learning rate dan kedalaman pohon), serta penerapan teknik regularisasi (dropout dan batch normalization) untuk menjaga kestabilan konvergensi. Pada tahap Predict & Evaluate (P), performa ketiga model diuji pada data uji independen (unseen test set) menggunakan matriks konfusi dan metrik evaluasi terkait. Apabila evaluasi pada tahap P menemukan tingginya angka false negative pada kelas balita berisiko, iterasi perbaikan akan dilakukan kembali ke tahap L/O melalui penyesuaian strategi pembobotan sampel atau penataan ulang fungsi objektif sebelum model akhir ditetapkan.
 
 ---
 
@@ -112,8 +112,8 @@ Rumuskan masalah dalam kerangka *Learning Problem*:
 
 ### 3.3 Goals
 
-1. **Membangun Model Klasifikasi Multi-Kelas yang Akurat dan Sensitif:** Mengembangkan model *Machine Learning* untuk mengklasifikasikan status gizi balita (*Normal*, *Stunted*, *Severely Stunted*, dan *Tinggi*) berdasarkan indikator antropometri (umur, tinggi badan, dan berat badan) dan meminimalkan kesalahan deteksi (*false negative*).
-2. **Evaluasi Komparatif Lima Pendekatan Model:** Mengukur dan membandingkan performa lima algoritma yang terbagi ke dalam tiga tingkatan kompleksitas: *Baseline Model* (**Multinomial Logistic Regression**), *Advanced Tree-Based Models* (**Random Forest Classifier**, **XGBoost Classifier**, dan **LightGBM Classifier**), serta *Deep Learning Model* (**Multilayer Perceptron / MLP**).
+1. **Membangun Model Klasifikasi Multi-Kelas yang Akurat dan Sensitif:** Mengembangkan model *Machine Learning* untuk mengklasifikasikan status gizi balita (*Normal*, *Stunted*, *Severely Stunted*, dan *Tinggi*) berdasarkan indikator antropometri (umur, tinggi badan, dan jenis kelamin) dan meminimalkan kesalahan deteksi (*false negative*).
+2. **Evaluasi Komparatif Lima Pendekatan Model:** Mengukur dan membandingkan performa lima algoritma yang terbagi ke dalam tiga tingkatan kompleksitas: *Baseline Model* (**decision tree**), *Advanced Tree-Based Models* (**Random Forest Classifier**, **XGBoost Classifier**, dan **LightGBM Classifier**), serta *Deep Learning Model* (**Multilayer Perceptron / MLP**).
 3. **Menentukan Model Optimal Berdasarkan Metrik Medis dan Efisiensi:** Memilih arsitektur model terbaik melalui evaluasi komprehensif (*Confusion Matrix*, *Macro F1-Score*, *Recall*, *Precision*, serta waktu pelatihan) dengan menerapkan penanganan ketidakseimbangan kelas (*class imbalance*).
 4. **Menghasilkan Pipeline yang Reproducible dan Terstandar:** Membangun alur pemrosesan data (*preprocessing*, *stratified splitting*, *scaling*, dan *training*) yang terdokumentasi secara sistematis berdasarkan siklus hidup L-M-O-P sehingga dapat direplikasi dan diintegrasikan di masa depan.
 5. **Kontribusi terhadap Pencapaian SDG 3 (Target 3.2):** Menghasilkan purwarupa instrumen pendukung keputusan (*clinical decision support system*) yang dapat dimanfaatkan oleh kader posyandu dan tenaga kesehatan untuk mendeteksi risiko *stunting* secara cepat, objektif, dan presisi, guna mendukung upaya mengakhiri segala bentuk malnutrisi pada balita pada tahun 2030.
@@ -899,28 +899,72 @@ Model MLP Stunting final memiliki empat hidden layer dengan jumlah neuron masing
 
 **Metrik:**
 ```
-[Tuliskan hasil metrik, contoh:]
-- Accuracy: 0.75
-- Precision: 0.73
-- Recall: 0.76
-- F1-Score: 0.74
+- Accuracy              : 0.9855
+- Precision (Macro)     : 0.9794
+- Recall (Macro)        : 0.9784
+- F1-Score (Macro)      : 0.9789
+- F1-Score (Weighted)   : 0.9855
+- Recall (stunted)      : 0.9532
+- Recall (severely stunted) : 0.9826
+- Log Loss              : 0.5241
+- Inference Time        : 15.9849 ms
 ```
 
 **Confusion Matrix / Visualization:**  
-[Insert gambar jika ada]
+<img src="/img/cm_decision_tree_baseline.png" width="400" alt="cm_baseline">
 
 #### 7.2.2 Model 2 (Advanced/ML)
 
+**A. Random Forest (Tuned)**
 **Metrik:**
 ```
-- Accuracy: 0.85
-- Precision: 0.84
-- Recall: 0.86
-- F1-Score: 0.85
+- Accuracy              : 0.9883
+- Precision (Macro)     : 0.9840
+- Recall (Macro)        : 0.9831
+- F1-Score (Macro)      : 0.9836
+- F1-Score (Weighted)   : 0.9883
+- Recall (stunted)      : 0.9622
+- Recall (severely stunted) : 0.9877
+- Log Loss              : 0.0348
+- Inference Time        : 218.3236 ms
 ```
 
 **Confusion Matrix / Visualization:**  
-[Insert gambar jika ada]
+<img src="/img/cm_random_forest_tuned.png" width="400" alt="cm_randomforest">
+
+**B. LightGBM (Tuned)**
+**Metrik:**
+```
+- Accuracy              : 0.9851
+- Precision (Macro)     : 0.9761
+- Recall (Macro)        : 0.9825
+- F1-Score (Macro)      : 0.9792
+- F1-Score (Weighted)   : 0.9852
+- Recall (stunted)      : 0.9743
+- Recall (severely stunted) : 0.9765
+- Log Loss              : 0.0450
+- Inference Time        : 2013.2866 ms
+```
+
+**Confusion Matrix / Visualization:**  
+<img src="/img/cm_lightgbm_tuned.png" width="400" alt="cm_LGBM">
+
+**C. XGBoost (Tuned)**
+**Metrik:**
+```
+- Accuracy              : 0.9839
+- Precision (Macro)     : 0.9744
+- Recall (Macro)        : 0.9809
+- F1-Score (Macro)      : 0.9775
+- F1-Score (Weighted)   : 0.9840
+- Recall (stunted)      : 0.9653
+- Recall (severely stunted) : 0.9796
+- Log Loss              : 0.0427
+- Inference Time        : 472.6534 ms
+```
+
+**Confusion Matrix / Visualization:**  
+<img src="/img/cm_xgboost_tuned.png" width="400" alt="cm_XGB">
 
 **Feature Importance (jika applicable):**  
 [Insert plot feature importance untuk tree-based models]
@@ -929,17 +973,33 @@ Model MLP Stunting final memiliki empat hidden layer dengan jumlah neuron masing
 
 **Metrik:**
 ```
-- Accuracy: 0.89
-- Precision: 0.88
-- Recall: 0.90
-- F1-Score: 0.89
+- Accuracy              : 0.9919
+- Precision (Macro)     : 0.9865
+- Recall (Macro)        : 0.9901
+- F1-Score (Macro)      : 0.9882
+- F1-Score (Weighted)   : 0.9919
+- Recall (stunted)      : 0.9924
+- Recall (severely stunted) : 0.9826
+- Log Loss              : 0.0223
+- Inference Time        : 662.0633 ms
 ```
 
+**Classification Report per Kelas:**
+
+| Kelas | Precision | Recall | F1-Score | Support |
+|---|---:|---:|---:|---:|
+| Normal | 0.9963 | 0.9950 | 0.9957 | 3.228 |
+| Severely Stunted | 0.9969 | 0.9826 | 0.9897 | 978 |
+| Stunted | 0.9549 | 0.9924 | 0.9733 | 662 |
+| Tinggi | 0.9981 | 0.9904 | 0.9942 | 1.046 |
+| **Macro Average** | **0.9865** | **0.9901** | **0.9882** | **5.914** |
+| **Weighted Average** | **0.9921** | **0.9919** | **0.9919** | **5.914** |
+
 **Confusion Matrix / Visualization:**  
-[Insert gambar jika ada]
+<img src="/img/cm_mlp_neural_network_tuned.png" width="400" alt="cm_mlp">
 
 **Training History:**  
-[Sudah diinsert di Section 6.3.6]
+<img src="/img/dl_optimization_learning_curves.png" width="900" alt="curver-dl">
 
 **Test Set Predictions:**  
 [Tampilkan minimal 5 contoh prediksi benar dan salah]
@@ -948,46 +1008,67 @@ Model MLP Stunting final memiliki empat hidden layer dengan jumlah neuron masing
 
 **Tabel Perbandingan:**
 
-| Model | Accuracy | Precision | Recall | F1-Score | Training Time | Inference Time |
-|-------|----------|-----------|--------|----------|---------------|----------------|
-| Baseline (Model 1) | 0.75 | 0.73 | 0.76 | 0.74 | 2s | 0.01s |
-| Advanced (Model 2) | 0.85 | 0.84 | 0.86 | 0.85 | 30s | 0.05s |
-| Deep Learning (Model 3) | 0.89 | 0.88 | 0.90 | 0.89 | 15min | 0.1s |
+| Model | Accuracy | Precision (Macro) | Recall (Macro) | F1-Score (Macro) | Inference Time |
+|---|---:|---:|---:|---:|---:|
+| Decision Tree (Baseline) | 0.9855 | 0.9794 | 0.9784 | 0.9789 | 15.9849 ms |
+| Random Forest (Tuned) | 0.9883 | 0.9840 | 0.9831 | 0.9836 | 218.3236 ms |
+| LightGBM (Tuned) | 0.9851 | 0.9761 | 0.9825 | 0.9792 | 2013.2866 ms |
+| XGBoost (Tuned) | 0.9839 | 0.9744 | 0.9809 | 0.9775 | 472.6534 ms |
+| MLP Neural Network (Tuned) | 0.9919 | 0.9865 | 0.9901 | 0.9882 | 662.0633 ms |
 
 **Visualisasi Perbandingan:**  
-[Insert bar chart atau plot perbandingan metrik]
+<img src="/img/barchart_all_model.png" width="500" alt="barchart_all_model">
 
 ### 7.4 Analisis Hasil
 
 **Interpretasi:**
 
 1. **Model Terbaik:**  
-   [Sebutkan model mana yang terbaik dan mengapa]
+   MLP Neural Network (Tuned), Karena memperoleh Accuracy 0.9919, Precision (Macro) 0.9865, Recall (Macro) 0.9901, F1-Score (Macro) 0.9882, dan menghasilkan Log Loss terendah 0.0223
 
 2. **Perbandingan dengan Baseline:**  
-   [Jelaskan peningkatan performa dari baseline ke model lainnya]
+   Model baseline Decision Tree memperoleh Accuracy 0.9855 dan F1-Score (Macro) 0.9789.
+   - MLP Neural Network mengalami peningkatan Accuracy 0.0064, dan F1-Score (Macro) meningkat 0.0093.
+   - Random Forest menunjukkan peningkatan performa dibandingkan baseline dengan F1-Score (Macro) 0.9836.
+   - LightGBM dan XGBoost menghasilkan F1-Score (Macro) 0.9792 dan 0.9775, sehingga belum melampaui baseline.
 
 3. **Trade-off:**  
    [Jelaskan trade-off antara performa vs kompleksitas vs waktu training]
 
 4. **Error Analysis:**  
-   [Jelaskan jenis kesalahan yang sering terjadi, kasus yang sulit diprediksi]
+   Berdasarkan hasil evaluasi MLP Neural Network, terdapat 48 sampel yang mengalami kesalahan klasifikasi(0.81% dari seluruh data pengujian).
+   Kesalahan yang ditemukan antara lain:
+   - Kategori `severely stunted` diprediksi sebagai `stunted`.
+   - Kategori `tinggi` diprediksi sebagai `normal`.
+   - Kategori `normal` diprediksi sebagai `stunted`.
+
+   Kesalahan tersebut menunjukkan bahwa beberapa data memiliki karakteristik yang sulit dibedakan oleh model berdasarkan fitur yang tersedia.
+   Selain itu, terdapat data dengan label aktual `normal` yang diprediksi sebagai `stunted` dengan confidence sebesar 0.9382. Ini berarti confidence yang tinggi tidak menjamin prediksi model benar.
 
 5. **Overfitting/Underfitting & Generalization Gap:**  
    [Bandingkan performa train vs validation vs test; analisis apakah model overfitting atau underfitting]
 
 6. **Kesesuaian Inductive Bias:**  
-   [Apakah asumsi tiap model (Bab 6.x.2) terbukti sesuai dengan data? Jelaskan dengan bukti hasil]
+   Setiap model memiliki asumsi yang berbeda.
+
+   - **Decision Tree:** Menggunakan pendekatan pembelajaran berbasis aturan dan pemisahan fitur. Waktu inferensinya paling cepat, tetapi performanya masih di bawah MLP dan Random Forest.
+   - **Random Forest:** Menggabungkan beberapa decision tree untuk menghasilkan prediksi yang lebih stabil. Hasil evaluasi menunjukkan peningkatan performa dibandingkan baseline.
+   - **LightGBM:** Menggunakan pendekatan gradient boosting berbasis pohon keputusan. Memperoleh Recall (Macro) 0.9825, tetapi waktu inferensinya paling lama.
+   - **XGBoost:** Menggunakan pendekatan boosting untuk meningkatkan kemampuan klasifikasi. Memperoleh Recall (Macro) 0.9809, tetapi F1-Score (Macro) masih berada di bawah baseline.
+   - **MLP Neural Network:** Mempelajari pola hubungan nonlinier melalui jaringan neuron. Evaluasi menunjukkan model memiliki performa terbaik berdasarkan Accuracy, Precision (Macro), Recall (Macro), dan F1-Score (Macro).
+
+   Berdasarkan hasil tersebut, karakteristik pembelajaran MLP Neural Network menunjukkan kesesuaian yang baik terhadap pola data yang digunakan dalam eksperimen ini.
 
 ### 7.5 Umpan Balik Lifecycle (Iterasi L → M → O)
 
 Jelaskan minimal **satu** iterasi perbaikan berdasarkan hasil evaluasi:
 
 | Temuan dari Evaluasi [P] | Tahap yang Diperbaiki | Tindakan | Dampak pada Metrik |
-|--------------------------|-----------------------|----------|--------------------|
-| [misal: recall kelas minoritas rendah] | [L] data | [misal: class weight / SMOTE] | [ ... ] |
-| [misal: gap train-val besar] | [O] optimasi | [misal: tambah dropout, early stopping] | [ ... ] |
-| [misal: model terlalu sederhana] | [M] desain | [misal: tambah layer / ganti arsitektur] | [ ... ] |
+|---|---|---|---|
+| Decision Tree memiliki F1-Score (Macro) lebih rendah dibandingkan MLP | [M] Model | Menggunakan MLP Neural Network sebagai model utama | F1-Score meningkat dari 0.9789 menjadi 0.9882 |
+| Random Forest memiliki Recall kelas stunted sebesar 0.9622 | [L] Data | Melakukan pemeriksaan distribusi kelas dan mengevaluasi kebutuhan penanganan ketidakseimbangan data | Perlu dievaluasi kembali melalui eksperimen lanjutan |
+| Terdapat 48 kesalahan klasifikasi pada MLP | [L] Data | Melakukan analisis terhadap sampel yang salah diklasifikasikan dan memeriksa kualitas fitur | Bertujuan mengurangi kesalahan prediksi |
+| Beberapa model memiliki waktu inferensi lebih tinggi | [O] Optimasi | Melakukan optimasi waktu inferensi dan pengujian ulang model | Bertujuan meningkatkan efisiensi prediksi |
 
 ---
 
@@ -996,10 +1077,10 @@ Jelaskan minimal **satu** iterasi perbaikan berdasarkan hasil evaluasi:
 ### 8.1 Kesimpulan Utama
 
 **Model Terbaik:**  
-[Sebutkan model terbaik berdasarkan evaluasi]
+MLP Neural Network (Tuned)
 
 **Alasan:**  
-[Jelaskan mengapa model tersebut lebih unggul]
+ karena menghasilkan performa tertinggi pada sebagian besar metrik evaluasi yang digunakan. Pada test set(5.914 sampel), model memperoleh Accuracy 0.9919, Precision (Macro) 0.9865, Recall (Macro) 0.9901, F1-Score (Macro) 0.9882, dan menghasilkan Log Loss terendah 0.0223.
 
 **Pencapaian Goals:**  
 [Apakah goals di Section 3.3 tercapai? Jelaskan]
@@ -1007,7 +1088,7 @@ Jelaskan minimal **satu** iterasi perbaikan berdasarkan hasil evaluasi:
 ### 8.2 Key Insights
 
 **Insight dari Data:**
-- [Insight 1]
+- Ketidakseimbangan distribusi kelas: Pada dataset awal kategori normal mendominasi dengan 67.755 data (56,00%), dan kategori stunted 13.815 data (11,42%). Rasionya mendekati 5:1. Karena itu perlu adanya stratified splitting dan class weighting agar model tidak bias pada kelas mayoritas.
 - [Insight 2]
 - [Insight 3]
 
