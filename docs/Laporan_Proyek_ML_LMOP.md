@@ -849,47 +849,18 @@ Model MLP Stunting final memiliki empat hidden layer dengan jumlah neuron masing
 
 ### 7.1 Metrik Evaluasi
 
-**Pilih metrik yang sesuai dengan jenis tugas:**
-
-#### **Untuk Klasifikasi:**
+#### **Metrik yang digunakan:**
 - **Accuracy**: Proporsi prediksi yang benar
-- **Precision**: TP / (TP + FP)
-- **Recall**: TP / (TP + FN)
-- **F1-Score**: Harmonic mean dari precision dan recall
-- **ROC-AUC**: Area under ROC curve
+- **Precision(macro)**: ketepatan prediksi dengan memberikan bobot yang sama pada seluruh kelas.
+- **Recall(macro)**: menemukan seluruh data yang benar pada setiap kelas.
+- **F1-Score(macro)**: keseimbangan antara precision dan recall.
+- **F1-Score(weighted)**: Mean F1-Score berdasarkan jumlah sampel.
 - **Confusion Matrix**: Visualisasi prediksi
+- **Log Loss**: kualitas probabilitas prediksi yang dihasilkan model.
 
-#### **Untuk Regresi:**
-- **MSE (Mean Squared Error)**: Rata-rata kuadrat error
-- **RMSE (Root Mean Squared Error)**: Akar dari MSE
-- **MAE (Mean Absolute Error)**: Rata-rata absolute error
-- **R² Score**: Koefisien determinasi
-- **MAPE (Mean Absolute Percentage Error)**: Error dalam persentase
+**Justifikasi pemilihan metrik:** Pemilihan metrik evaluasi sesuai dengan Bab 3.2, yaitu membangun model klasifikasi multikelas untuk mengidentifikasi status gizi balita ke dalam empat kategori: normal, severely stunted, stunted, dan tinggi.
 
-#### **Untuk NLP (Text Classification):**
-- **Accuracy**
-- **F1-Score** (terutama untuk imbalanced data)
-- **Precision & Recall**
-- **Perplexity** (untuk language models)
-
-#### **Untuk Computer Vision:**
-- **Accuracy**
-- **IoU (Intersection over Union)** - untuk object detection/segmentation
-- **Dice Coefficient** - untuk segmentation
-- **mAP (mean Average Precision)** - untuk object detection
-
-#### **Untuk Clustering:**
-- **Silhouette Score**
-- **Davies-Bouldin Index**
-- **Calinski-Harabasz Index**
-
-#### **Untuk Recommender System:**
-- **RMSE**
-- **Precision@K**
-- **Recall@K**
-- **NDCG (Normalized Discounted Cumulative Gain)**
-
-**Justifikasi pemilihan metrik:** [Mengapa metrik ini selaras dengan Objective di Bab 3.2? Mengapa accuracy saja cukup/tidak cukup?]
+Accuracy digunakan untuk mengukur ketepatan prediksi model secara keseluruhan. Namun, accuracy saja tidak cukup karena distribusi kelas pada dataset tidak seimbang, sehingga model berpotensi memperoleh accuracy tinggi tanpa memberikan performa yang baik pada seluruh kategori.
 
 ### 7.2 Hasil Evaluasi Model (pada Test Set)
 
@@ -1033,7 +1004,7 @@ Model MLP Stunting final memiliki empat hidden layer dengan jumlah neuron masing
    - LightGBM dan XGBoost menghasilkan F1-Score (Macro) 0.9792 dan 0.9775, sehingga belum melampaui baseline.
 
 3. **Trade-off:**  
-   [Jelaskan trade-off antara performa vs kompleksitas vs waktu training]
+   Hasil evaluasi menunjukkan perbedaan performa dan efisiensi antarmodel. MLP memperoleh F1-Score (Macro) tertinggi 0.9882 dengan waktu inferensi 662.06 ms dan training 125.70 detik. Decision Tree memiliki inferensi tercepat (15.98 ms), sedangkan Random Forest menawarkan keseimbangan dengan F1-Score 0.9836 dan inferensi 218.32 ms. Dengan demikian, MLP unggul dalam akurasi klasifikasi, Decision Tree dalam kecepatan, dan Random Forest sebagai alternatif seimbang.
 
 4. **Error Analysis:**  
    Berdasarkan hasil evaluasi MLP Neural Network, terdapat 48 sampel yang mengalami kesalahan klasifikasi(0.81% dari seluruh data pengujian).
@@ -1046,7 +1017,17 @@ Model MLP Stunting final memiliki empat hidden layer dengan jumlah neuron masing
    Selain itu, terdapat data dengan label aktual `normal` yang diprediksi sebagai `stunted` dengan confidence sebesar 0.9382. Ini berarti confidence yang tinggi tidak menjamin prediksi model benar.
 
 5. **Overfitting/Underfitting & Generalization Gap:**  
-   [Bandingkan performa train vs validation vs test; analisis apakah model overfitting atau underfitting]
+
+| Model | Training Accuracy | Validation Accuracy | Gap | Test Accuracy | Indikasi |
+|---|---:|---:|---:|---:|---|
+| Decision Tree | 1.0000 | 0.9868 | 1.32 pp | 0.9855 | Kecenderungan overfitting ringan |
+| Random Forest | 1.0000 | 0.9899 | 1.01 pp | 0.9883 | Kecenderungan overfitting ringan |
+| XGBoost | 0.9922 | 0.9856 | 0.65 pp | 0.9839 | Generalisasi baik |
+| LightGBM | 0.9920 | 0.9844 | 0.76 pp | 0.9851 | Generalisasi baik |
+| MLP Neural Network | 0.9943 | 0.9934 | 0.09 pp | 0.9919 | Generalisasi sangat baik |
+
+**Keterangan:** Gap merupakan selisih Training Accuracy dan Validation Accuracy. Nilai pp menunjukkan poin persentase.
+
 
 6. **Kesesuaian Inductive Bias:**  
    Setiap model memiliki asumsi yang berbeda.
@@ -1083,67 +1064,82 @@ MLP Neural Network (Tuned)
  karena menghasilkan performa tertinggi pada sebagian besar metrik evaluasi yang digunakan. Pada test set(5.914 sampel), model memperoleh Accuracy 0.9919, Precision (Macro) 0.9865, Recall (Macro) 0.9901, F1-Score (Macro) 0.9882, dan menghasilkan Log Loss terendah 0.0223.
 
 **Pencapaian Goals:**  
-[Apakah goals di Section 3.3 tercapai? Jelaskan]
+| Goal | Tercapai/Tidak | Keterangan/Penjelasan |
+|---|---|---|
+| Membangun model klasifikasi multikelas yang akurat dan sensitif | Tercapai | MLP berhasil mengklasifikasikan empat kategori status gizi dengan Recall Macro 0.9901. |
+| Evaluasi komparatif lima model | Tercapai | Lima model berhasil dibandingkan pada test set yang sama, dengan MLP sebagai model terbaik. |
+| Menentukan model optimal berdasarkan metrik dan efisiensi | Tercapai | MLP unggul dalam performa klasifikasi, dan Decision Tree unggul dalam inferensi tercepat. |
+| Menghasilkan pipeline yang reproducible dan terstandar | Tercapai | Tahapan preprocessing hingga evaluasi telah didokumentasikan di GitHub |
+| Kontribusi terhadap SDG 3 | Tercapai | Model berpotensi membantu identifikasi awal status gizi balita. |
 
 ### 8.2 Key Insights
 
 **Insight dari Data:**
-- Ketidakseimbangan distribusi kelas: Pada dataset awal kategori normal mendominasi dengan 67.755 data (56,00%), dan kategori stunted 13.815 data (11,42%). Rasionya mendekati 5:1. Karena itu perlu adanya stratified splitting dan class weighting agar model tidak bias pada kelas mayoritas.
-- [Insight 2]
-- [Insight 3]
+- Ketidakseimbangan distribusi kelas: pada dataset awal kategori normal mendominasi dengan 67.755 data (56,00%), dan kategori stunted 13.815 data (11,42%). Rasionya mendekati 5:1. Karena itu perlu adanya stratified splitting dan class weighting agar model tidak bias pada kelas mayoritas.
+- Pentingnya kombinasi fitur antropometri: Tinggi badan tidak dapat digunakan secara terpisah karena distribusi tinggi badan antar kategori saling tumpang tindih.
+- Hubungan antarfitur bersifat nonlinier, terlihat dari pola pertumbuhan umur dan tinggi badan yang melengkung serta batas antarkategori yang tidak sepenuhnya linear.
 
 **Insight dari Modeling:**
-- [Insight 1]
-- [Insight 2]
+- Model Deep Learning memberikan performa terbaik dengan Accuracy 0.9919 dan Macro F1-Score 0.9882, lebih tinggi dibanding Decision Tree sebagai baseline.
+- Kompleksitas model tidak menjamin performa lebih tinggi. Random Forest mendekati MLP, sedangkan LightGBM dan XGBoost belum melampaui baseline. Penambahan Dropout dan Batch Normalization juga menurunkan Validation Accuracy MLP dari 0.9934 menjadi 0.9319.
 
 ### 8.3 Ringkasan per Tahap Lifecycle
 
 | Tahap | Keputusan Kunci | Pelajaran |
-|-------|-----------------|-----------|
-| **L** – Learning Problem | [ ... ] | [ ... ] |
-| **M** – Model Design | [ ... ] | [ ... ] |
-| **O** – Optimization | [ ... ] | [ ... ] |
-| **P** – Predict & Evaluate | [ ... ] | [ ... ] |
+|---|---|---|
+| **L – Learning Problem** | Klasifikasi empat kategori status gizi, menghapus 81.574 duplikasi, memilih tiga fitur, stratified splitting 70:15:15, dan class weighting. | Kualitas data, pemilihan fitur, dan penanganan kelas minoritas memengaruhi performa model. |
+| **M – Model Design** | Mengembangkan Decision Tree, Random Forest, XGBoost, LightGBM, dan MLP. | Setiap algoritma memiliki karakteristik berbeda; MLP mampu mempelajari hubungan nonlinier. |
+| **O – Optimization** | Melakukan tuning model advanced dan menguji empat konfigurasi MLP. Exp-1 dipilih sebagai konfigurasi final. | Optimasi tidak selalu meningkatkan performa sehingga perlu dibuktikan melalui validasi. |
+| **P – Predict & Evaluate** | Menguji lima model pada 5.914 sampel menggunakan Accuracy, Precision, Recall, F1-Score, Confusion Matrix, dan Log Loss. MLP menjadi model terbaik. | Evaluasi perlu memperhatikan Macro F1-Score dan Recall, terutama pada kelas minoritas. |
 
 ### 8.4 Kontribusi Proyek
 
 **Manfaat praktis:**  
-[Jelaskan bagaimana proyek ini dapat digunakan di dunia nyata]
+Proyek ini menghasilkan model klasifikasi status gizi balita berbasis Machine Learning dan Deep Learning yang dapat dimanfaatkan sebagai dasar pengembangan sistem pendukung keputusan (decision support system) bagi kader posyandu dan tenaga kesehatan.
 
 **Kontribusi terhadap SDGs:**  
-[Jelaskan secara jujur dan terukur bagaimana hasil proyek mendukung target SDG yang dipilih (Bab 2.2), serta keterbatasan kontribusinya]
+Proyek ini mendukung Sustainable Development Goal (SDG) 3 – Kehidupan Sehat dan Sejahtera, Kontribusi proyek diwujudkan melalui pengembangan model klasifikasi status gizi berdasarkan data antropometri balita. Hasil tersebut menunjukkan potensi model dalam membantu proses identifikasi stunting pada balita.
 
 **Pembelajaran yang didapat:**  
-[Jelaskan apa yang Anda pelajari dari proyek ini]
+Melalui proyek ini, diperoleh pemahaman bahwa Machine Learning tidak hanya berfokus pada algoritma, tetapi juga keseluruhan prosesnya mulai dari perumusan masalah, karakteristik data, preprocessing, perancangan model, optimasi, hingga evaluasi.
 
 ---
 
 ## 9. FUTURE WORK (Opsional)
 
+## 9. FUTURE WORK
+
 Saran pengembangan untuk proyek selanjutnya:
-** Centang Sesuai dengan saran anda **
 
 **Data:**
-- [ ] Mengumpulkan lebih banyak data
-- [ ] Menambah variasi data
+- [x] Mengumpulkan lebih banyak data
+- [x] Menambah variasi data
 - [ ] Feature engineering lebih lanjut
+
+**Alasan:** Penambahan jumlah dan variasi data diperlukan agar model dapat mempelajari karakteristik balita yang lebih beragam dan meningkatkan kemampuan generalisasi.
 
 **Model:**
 - [ ] Mencoba arsitektur DL yang lebih kompleks
-- [ ] Hyperparameter tuning lebih ekstensif
+- [x] Hyperparameter tuning lebih ekstensif
 - [ ] Ensemble methods (combining models)
 - [ ] Transfer learning dengan model yang lebih besar
 
+**Alasan:** Mengembangkan arsitektur dan tuning hyperparameter untuk memperoleh performa yang lebih optimal. 
+
 **Deployment:**
-- [ ] Membuat API (Flask/FastAPI)
+- [x] Membuat API (Flask/FastAPI)
 - [ ] Membuat web application (Streamlit/Gradio)
 - [ ] Containerization dengan Docker
 - [ ] Deploy ke cloud (Heroku, GCP, AWS)
 
+**Alasan:** Memudahkan integrasi model dengan aplikasi lain sehingga prediksi dapat dilakukan secara otomatis.
+
 **Optimization:**
 - [ ] Model compression (pruning, quantization)
-- [ ] Improving inference speed
+- [x] Improving inference speed
 - [ ] Reducing model size
+
+**Alasan:** Mengurangi waktu prediksi MLP agar lebih efisien ketika digunakan dalam aplikasi.
 
 ---
 
@@ -1151,7 +1147,7 @@ Saran pengembangan untuk proyek selanjutnya:
 
 ### 10.1 GitHub Repository
 
-**Link Repository:** [URL GitHub Anda]
+**Link Repository:** [[https://github.com/azzaauliyaul/Detection-of-Stunting-in-Indonesian-Toddlers](https://github.com/azzaauliyaul/Detection-of-Stunting-in-Indonesian-Toddlers.git)]
 
 **Repository harus berisi:**
 - ✅ Notebook Jupyter/Colab dengan hasil running
