@@ -938,7 +938,7 @@ Accuracy digunakan untuk mengukur ketepatan prediksi model secara keseluruhan. N
 <img src="/img/cm_xgboost_tuned.png" width="400" alt="cm_XGB">
 
 **Feature Importance (jika applicable):**  
-[Insert plot feature importance untuk tree-based models]
+<img src="/img/importantfeauture_advance.png" width="600" alt="importantfeauture_advance">
 
 #### 7.2.3 Model 3 (Deep Learning)
 
@@ -973,7 +973,26 @@ Accuracy digunakan untuk mengukur ketepatan prediksi model secara keseluruhan. N
 <img src="/img/dl_optimization_learning_curves.png" width="900" alt="curver-dl">
 
 **Test Set Predictions:**  
-[Tampilkan minimal 5 contoh prediksi benar dan salah]
+
+**5 Contoh Prediksi Benar (Test Set)**
+
+| Index | Umur (bulan) | Jenis Kelamin | Tinggi Badan (cm) | Label Aktual | Prediksi Model | Confidence (%) |
+|---|---:|---|---:|---|---|---:|
+| 0 | 42.0 | perempuan | 106.900000 | normal | normal | 100.0 |
+| 1 | 22.0 | perempuan | 82.700000 | normal | normal | 100.0 |
+| 2 | 15.0 | perempuan | 69.900000 | stunted | stunted | 100.0 |
+| 3 | 0.0 | laki-laki | 55.511469 | normal | normal | 62.0 |
+| 5 | 50.0 | perempuan | 88.600000 | severely stunted | severely stunted | 100.0 |
+
+**5 Contoh Prediksi Salah (Test Set)**
+
+| Index | Umur (bulan) | Jenis Kelamin | Tinggi Badan (cm) | Label Aktual | Prediksi Model | Confidence (%) |
+|---|---:|---|---:|---|---|---:|
+| 4 | 58.0 | perempuan | 122.500000 | tinggi | normal | 90.989998 |
+| 29 | 4.0 | perempuan | 55.500000 | severely stunted | stunted | 64.779999 |
+| 143 | 7.0 | perempuan | 74.300000 | tinggi | normal | 64.519997 |
+| 334 | 54.0 | laki-laki | 93.300000 | severely stunted | stunted | 77.709999 |
+| 516 | 1.0 | perempuan | 49.869821 | normal | stunted | 60.810001 |
 
 ### 7.3 Perbandingan Ketiga Model
 
@@ -988,7 +1007,7 @@ Accuracy digunakan untuk mengukur ketepatan prediksi model secara keseluruhan. N
 | MLP Neural Network (Tuned) | 0.9919 | 0.9865 | 0.9901 | 0.9882 | 662.0633 ms |
 
 **Visualisasi Perbandingan:**  
-<img src="/img/barchart_all_model.png" width="500" alt="barchart_all_model">
+<img src="/img/barchart_all_model.png" width="900" alt="barchart_all_model">
 
 ### 7.4 Analisis Hasil
 
@@ -1159,19 +1178,51 @@ Saran pengembangan untuk proyek selanjutnya:
 
 **Saran struktur folder (mengikuti lifecycle):**
 ```
-project/
-├── data/                 # [L] dataset (jangan upload jika besar)
-├── notebooks/
-│   ├── 01_learning_problem_eda.ipynb      # [L]
-│   ├── 02_data_preparation.ipynb          # [L]
-│   ├── 03_model_design_baseline_ml.ipynb  # [M]
-│   ├── 04_deep_learning_optimization.ipynb# [M+O]
-│   └── 05_evaluation_comparison.ipynb     # [P]
-├── src/                  # script modular
-├── models/               # model tersimpan
-├── reports/figures/
-├── requirements.txt
-└── README.md
+Detection-of-Stunting-in-Indonesian-Toddlers/
+├── data/
+│   ├── data_balita.csv                      # dataset mentah
+│   ├── preprocessed_stunting_data.joblib    # data hasil preprocessing
+│   └── dl_optimization_experiments.csv      # log eksperimen optimasi deep learning
+├── docs/
+│   ├── 09_LAMPIRAN_B.md
+│   ├── 09_minggu9.md
+│   └── Laporan_Proyek_ML_LMOP.md            # laporan proyek
+├── img/
+│   ├── Scatter-plot.png                     # visualisasi data (EDA)
+│   ├── bar-plot.png
+│   ├── box-plot.png
+│   ├── cm_decision_tree_baseline.png        # confusion matrix per model
+│   ├── cm_random_forest_tuned.png
+│   ├── cm_xgboost_tuned.png
+│   ├── cm_lightgbm_tuned.png
+│   ├── cm_mlp_neural_network_tuned.png
+│   ├── importantfeauture_advance.png
+│   └── dl_optimization_learning_curves.png  # kurva belajar optimasi DL
+├── misclassified/                           # kesalahan deteksi per model
+│   ├── wrong_decision_tree_baseline.csv
+│   ├── wrong_random_forest_tuned.csv
+│   ├── wrong_xgboost_tuned.csv
+│   ├── wrong_lightgbm_tuned.csv
+│   └── wrong_mlp_neural_network_tuned.csv
+├── models/
+│   ├── baseline_decision_tree.joblib
+│   ├── tuned_random_forest.joblib
+│   ├── tuned_xgboost.joblib
+│   ├── tuned_lightgbm.joblib
+│   └── mlp_stunting_final.keras
+├── notebook/
+│   ├── 01_learning_problem_eda.ipynb          # [L] definisi masalah & EDA
+│   ├── 02_data_preparation.ipynb              # [L] preprocessing, simpan .joblib
+│   ├── 03_baseline_decision_tree.ipynb        # [M] baseline Decision Tree
+│   ├── 03_baseline_decision_tree_tuning.ipynb # [M+O] tuning Decision Tree
+│   ├── 03_model_design_advanced_ml.ipynb      # [M] Random Forest, XGBoost, LightGBM
+│   ├── 04_deep_learning_design.ipynb          # [M] desain MLP
+│   ├── 04_tuning_advanced_ml.ipynb            # [O] tuning model advanced ML
+│   ├── 05_deep_learning_optimization.ipynb    # [O] optimasi deep learning
+│   └── 06_predict_and_evaluate.ipynb          # [P] prediksi, evaluasi, perbandingan model
+├── README.md
+├── app.py                                   # web interaktif (Streamlit) untuk model terbaik
+└── requirements.txt
 ```
 
 ### 10.2 Environment & Dependencies
@@ -1180,29 +1231,26 @@ project/
 
 **Main Libraries & Versions:**
 ```
-numpy==1.24.3
-pandas==2.0.3
-scikit-learn==1.3.0
-matplotlib==3.7.2
-seaborn==0.12.2
+numpy==2.4.6
+pandas==2.2.3
+scikit-learn==1.6.1
+matplotlib==3.10.0
+
 
 # Deep Learning Framework (pilih salah satu)
-tensorflow==2.14.0  # atau
-torch==2.1.0        # PyTorch
+tensorflow==2.21.0  
 
 # Additional libraries (sesuaikan)
-xgboost==1.7.6
-lightgbm==4.0.0
-opencv-python==4.8.0  # untuk computer vision
-nltk==3.8.1           # untuk NLP
-transformers==4.30.0  # untuk BERT, dll
+xgboost==3.4.1
+lightgbm==4.6.0
+joblib 1.6.0
 ```
 
 ### 10.3 Reproducibility Checklist
-- [ ] Random seed ditetapkan (misal 42) di semua library
-- [ ] Notebook dapat dijalankan ulang dari awal sampai akhir
-- [ ] Test set tidak dipakai saat training/tuning
-- [ ] Versi library tercatat
+- [x] Random seed ditetapkan (misal 42) di semua library
+- [x] Notebook dapat dijalankan ulang dari awal sampai akhir
+- [x] Test set tidak dipakai saat training/tuning
+- [x] Versi library tercatat
 
 ---
 
